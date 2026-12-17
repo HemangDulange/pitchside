@@ -23,7 +23,7 @@ import { Transfers } from './screens/Transfers';
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
       <Routes>
         <Route path="/" element={<MainMenu />} />
         <Route path="/new" element={<NewGame />} />

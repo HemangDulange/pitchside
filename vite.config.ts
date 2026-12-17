@@ -5,6 +5,8 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // GitHub Pages serves the game from /pitchside/ (set by .github/workflows/pages.yml); everywhere else /
+  base: process.env.PAGES_BASE ?? '/',
   // engine tests (tests/): "fast" runs in well under a minute, "season" plays a whole season
   test: {
     projects: [
