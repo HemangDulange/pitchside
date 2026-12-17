@@ -27,7 +27,7 @@ you start the workflow by hand (Actions > Tests > Run workflow).
 | `tests/finances.test.ts` | the books: weekly income and costs, gate money, the board's verdict and the budget effect |
 | `tests/business.test.ts` | stadium upgrades, the shirt sponsor deal and the mid-season board meeting |
 | `tests/managers.test.ts` | AI managers: sackings, appointments, the unemployed pool |
-| `tests/strength.test.ts` | real recent form in club strength (and how it fades), AI squads filling their position gaps |
+| `tests/strength.test.ts` | real recent form in club strength (and how it fades), AI squads filling their position gaps, the relegation run-in |
 | `tests/saves.test.ts` | old saves (`tests/fixtures/save-v*.json.gz`) load, migrate to the current version and play on; long-career saves are compacted without losing what the Records pages show |
 | `tests/formulas.test.ts` | snapshots of key formulas (wages, wage budgets, revenue, TV money) |
 | `tests/season/season.test.ts` | a whole season played with "Sim to", then the summer rollover, with every rule check |

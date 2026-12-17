@@ -1,9 +1,9 @@
 // Prompt 11: real recent form in club strength, and AI squads filling their position gaps.
 import { describe, expect, it } from 'vitest';
-import { AI_NEEDS, FORM } from '../src/engine/config';
+import { AI_NEEDS, FORM, MATCH_RUN_IN } from '../src/engine/config';
 import { formDecay, realFormPoints, strengthRating } from '../src/engine/form';
 import { groupCounts, posGroup6, squadGaps } from '../src/engine/needs';
-import { squadOf } from '../src/engine/season';
+import { computeTable, runInDrive, squadOf } from '../src/engine/season';
 import { closeWindowIfOpen } from '../src/engine/transfers';
 import { clubId, freshGame } from './helpers';
 
@@ -67,5 +67,34 @@ describe('AI squad needs', () => {
       if (n.GK < AI_NEEDS.minimums.GK || n.ST < AI_NEEDS.minimums.ST) short.push(c.shortName);
     }
     expect(short).toEqual([]);
+  });
+});
+
+describe('the run-in', () => {
+  it('lifts clubs fighting relegation and drops the ones with nothing to play for, late in the season only', () => {
+    const g = freshGame('Arsenal');
+    const rounds = Math.max(...g.fixtures.map((f) => f.round)) + 1;
+    let n = 1;
+    const play = (upTo: number) => {
+      for (const f of g.fixtures) {
+        if (f.round >= upTo || f.played) continue;
+        f.played = true; f.hg = (n * 7) % 4; f.ag = (n * 3) % 3; n++;
+      }
+    };
+    play(rounds - MATCH_RUN_IN.lastRounds - 2);
+    const any = g.leagueClubIds.find((id) => id !== g.userClubId)!;
+    expect(runInDrive(g, any)).toBe(0);                  // too early
+    play(rounds - 4);
+    const table = computeTable(g.fixtures, g.leagueClubIds);
+    const safety = table[g.leagueClubIds.length - 4].pts;
+    const europe = table[MATCH_RUN_IN.europePlaces - 1].pts;
+    for (const row of table) {
+      if (row.clubId === g.userClubId) { expect(runInDrive(g, row.clubId)).toBe(0); continue; }
+      const d = runInDrive(g, row.clubId);
+      if (row.pts <= safety + MATCH_RUN_IN.dangerPoints && safety - row.pts <= MATCH_RUN_IN.hopeGap) expect(d).toBe(MATCH_RUN_IN.fight);
+      else if (row.pts > safety + MATCH_RUN_IN.safeBy && row.pts < europe - MATCH_RUN_IN.chaseGap) expect(d).toBe(-MATCH_RUN_IN.coast);
+      else expect(d).toBe(0);
+      expect(runInDrive(g, row.clubId, 'fac')).toBe(0);  // league games only
+    }
   });
 });

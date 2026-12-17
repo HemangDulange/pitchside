@@ -896,6 +896,25 @@ export const CALENDAR = {
   shortRestBoost: 0,
 };
 
+// ----------------------------------------------------------------- the run-in
+/**
+ * The run-in (season.ts runInDrive): in the last lastRounds weeks of a league season an AI club
+ * within dangerPoints of the last safe place (and no more than hopeGap below it) plays with form
+ * +fight; one safe by more than safeBy and more than chaseGap off the europePlaces-th place plays
+ * with -coast. League games only; the user's club is the user's business.
+ */
+export const MATCH_RUN_IN = {
+  enabled: true,
+  lastRounds: 10,
+  dangerPoints: 3,
+  hopeGap: 12,
+  safeBy: 8,
+  europePlaces: 6,
+  chaseGap: 6,
+  fight: 0.3,
+  coast: 0.12,
+};
+
 // ----------------------------------------------------------------- real recent form (prompt 11)
 /**
  * Real form (form.ts): each club's real points per game over the last seasons (league_form.json)
@@ -939,6 +958,13 @@ export const FOREIGN = {
    * competition, the user's club too). 0 = none.
    */
   lowerHalfLift: { GB1: 0, ES1: 0, IT1: 0, L1: 0.8, FR1: 0.3, NL1: 0.3, PO1: 0.4 } as Record<string, number>,
+  /**
+   * Squeeze: below each league's top squeezeTop clubs, AI clubs play this share of the way to the
+   * league's median reputation (through their match form): the mid-table a little weaker, the
+   * bottom a little stronger. Real leagues are tighter from 5th place down than the ratings say.
+   */
+  squeeze: { GB1: 0, ES1: 0, IT1: 0, L1: 0, FR1: 0, NL1: 0, PO1: 0 } as Record<string, number>,
+  squeezeTop: 3,
   /** Each league's drawing character: chance rate while level from MATCH.levelLateFromMinute
    *  (default MATCH.levelLateChanceMult). Empty: tried for LaLiga's tight lower half (ES1 0.7),
    *  it cost goals and title points without lifting 17th place. */

@@ -3,8 +3,9 @@ import { banIn, compLabel } from './comps';
 import { aiPickTeam, buildTeamInput, isAvailable } from './ai';
 import { managerPref } from './managers';
 import type { Style } from './ai';
-import { BENCH_SIZE, BOARD, CAREER, DIFFICULTY, DISCIPLINE, EURO_LEAGUE_FORM, FITNESS, FOREIGN, FORM, MATCH, SEASON, TIEBREAK, SQUAD } from './config';
+import { BENCH_SIZE, BOARD, CAREER, DIFFICULTY, DISCIPLINE, EURO_LEAGUE_FORM, FITNESS, FOREIGN, FORM, MATCH, MATCH_RUN_IN, SEASON, TIEBREAK, SQUAD } from './config';
 import { realFormPoints, strengthRating } from './form';
+import { relegationSpots } from './leagues';
 import { simulateMatch } from './match';
 import { greedyAssign, slotRoles } from './positions';
 import { hashSeed, mulberry32 } from './rng';
@@ -157,8 +158,51 @@ export function aiTeamInput(
   if (formationCache && !cache) formationCache.set(clubId, (cache = {}));
   const { setup } = aiPickTeam(squad, club.reputation, opp.reputation, home, cache, comp, managerPref(state, clubId));
   const input = buildTeamInput(club, setup, state.players, true, comp);
-  input.form = clubForm(state, clubId) + euroLeagueForm(state, clubId, comp);
+  input.form = clubForm(state, clubId) + euroLeagueForm(state, clubId, comp) + runInDrive(state, clubId, comp);
   return input;
+}
+
+const runInCache = new Map<string, { pts: Map<number, number>; safety: number; europe: number }>();
+/**
+ * The run-in (MATCH_RUN_IN): in the last weeks of a league season an AI club fighting relegation
+ * (close to the last safe place and not yet cut adrift) plays a little above itself, and one with
+ * nothing left to play for (safe, and well off the European places) a little below. Real tables
+ * bunch up around the safety line because of it.
+ */
+export function runInDrive(state: GameState, clubId: number, comp: Competition = 'league'): number {
+  const R = MATCH_RUN_IN;
+  if (!R.enabled || comp !== 'league' || clubId === state.userClubId) return 0;
+  const lg = state.clubs[clubId]?.league;
+  if (!lg) return 0;
+  let fixtures: Fixture[], ids: number[];
+  if (lg === mainLeague(state)) { fixtures = state.fixtures; ids = state.leagueClubIds; }
+  else {
+    const L = state.leagues?.find((l) => l.id === lg);
+    if (!L) return 0;
+    fixtures = L.fixtures; ids = L.clubIds;
+  }
+  if (!ids.includes(clubId) || ids.length < 10) return 0;
+  let played = 0;
+  for (const f of fixtures) if (f.played) played++;
+  const roundsLeft = (fixtures.length - played) / (ids.length / 2);
+  if (roundsLeft > R.lastRounds || roundsLeft <= 0) return 0;
+  const key = `${state.seed}|${state.season}|${lg}|${played}`;
+  let t = runInCache.get(key);
+  if (!t) {
+    const table = computeTable(fixtures, ids, undefined, tieRule(lg));
+    const spots = relegationSpots(lg) || (ids.length >= 20 ? 3 : 2);
+    t = {
+      pts: new Map(table.map((r) => [r.clubId, r.pts])),
+      safety: table[Math.max(0, ids.length - spots - 1)].pts,
+      europe: table[Math.min(table.length - 1, R.europePlaces - 1)].pts,
+    };
+    if (runInCache.size > 400) runInCache.clear();
+    runInCache.set(key, t);
+  }
+  const pts = t.pts.get(clubId) ?? 0;
+  if (pts <= t.safety + R.dangerPoints && t.safety - pts <= R.hopeGap) return R.fight;
+  if (pts > t.safety + R.safeBy && pts < t.europe - R.chaseGap) return -R.coast;
+  return 0;
 }
 
 /**
@@ -168,28 +212,45 @@ export function aiTeamInput(
  * club has none: its form is whatever the user makes of it.
  */
 export function clubForm(state: GameState, clubId: number): number {
-  const lift = lowerHalfLift(state, clubId);
+  const lift = lowerHalfLift(state, clubId) + leagueSqueeze(state, clubId);
   if (!MATCH.seasonFormSd || clubId === state.userClubId || !difficultyOf(state).aiForm) return lift;
   // the random part, centred on the club's real recent form (form.ts; fades over the first seasons)
   const mean = realFormPoints(state, clubId) * FORM.pointsToForm;
   return lift + mulberry32(hashSeed(state.seed, 'form', state.season, clubId)).normal(mean, MATCH.seasonFormSd);
 }
 
-const medianCache = new Map<string, number>();
+const shapeCache = new Map<string, { median: number; topCut: number }>();
+function leagueShape(state: GameState, league: string): { median: number; topCut: number } {
+  const key = `${state.seed}|${state.season}|${league}`;
+  let v = shapeCache.get(key);
+  if (!v) {
+    const reps = Object.values(state.clubs).filter((c) => c.league === league && !c.minnow).map((c) => c.reputation).sort((a, b) => b - a);
+    v = reps.length
+      ? { median: reps[Math.floor(reps.length / 2)], topCut: reps[Math.min(reps.length - 1, Math.max(0, FOREIGN.squeezeTop - 1))] }
+      : { median: 0, topCut: 0 };
+    if (shapeCache.size > 500) shapeCache.clear();
+    shapeCache.set(key, v);
+  }
+  return v;
+}
+
 /** FOREIGN.lowerHalfLift: a club below its league's median reputation plays a little stronger. */
 export function lowerHalfLift(state: GameState, clubId: number): number {
   const club = state.clubs[clubId];
   const k = club ? FOREIGN.lowerHalfLift[club.league] ?? 0 : 0;
   if (!k) return 0;
-  const key = `${state.seed}|${state.season}|${club.league}`;
-  let med = medianCache.get(key);
-  if (med === undefined) {
-    const reps = Object.values(state.clubs).filter((c) => c.league === club.league && !c.minnow).map((c) => c.reputation).sort((a, b) => a - b);
-    med = reps.length ? reps[Math.floor(reps.length / 2)] : club.reputation;
-    if (medianCache.size > 500) medianCache.clear();
-    medianCache.set(key, med);
-  }
-  return Math.max(0, med - club.reputation) * k * FORM.pointsToForm;
+  return Math.max(0, leagueShape(state, club.league).median - club.reputation) * k * FORM.pointsToForm;
+}
+
+/** FOREIGN.squeeze: below a league's top FOREIGN.squeezeTop, AI clubs play this share closer to the
+ *  league's median (the mid-table pulled down, the bottom pulled up): a tighter middle and bottom. */
+export function leagueSqueeze(state: GameState, clubId: number): number {
+  const club = state.clubs[clubId];
+  const k = club ? FOREIGN.squeeze[club.league] ?? 0 : 0;
+  if (!k || clubId === state.userClubId) return 0;
+  const { median, topCut } = leagueShape(state, club.league);
+  if (club.reputation >= topCut) return 0;
+  return (median - club.reputation) * k * FORM.pointsToForm;
 }
 
 /** Strength offset of a league's clubs in European games (EURO_LEAGUE_FORM; 0 for most). */
