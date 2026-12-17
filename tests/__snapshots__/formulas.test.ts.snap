@@ -1,0 +1,113 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`formulas > the TV merit payment by final position 1`] = `
+[
+  98745484,
+  77956961,
+  51971307,
+  25985654,
+  0,
+]
+`;
+
+exports[`formulas > wage budgets and revenue bases 1`] = `
+{
+  "Ajax Amsterdam": {
+    "revenue": 22225806,
+    "wageBudget": 265000,
+  },
+  "Arsenal": {
+    "revenue": 329151613,
+    "wageBudget": 3924500,
+  },
+  "Bayern Munich": {
+    "revenue": 194496774,
+    "wageBudget": 2319000,
+  },
+  "Burnley": {
+    "revenue": 94145161,
+    "wageBudget": 1122500,
+  },
+  "Real Madrid": {
+    "revenue": 247209677,
+    "wageBudget": 2947500,
+  },
+  "SL Benfica": {
+    "revenue": 38706452,
+    "wageBudget": 461500,
+  },
+  "SSC Napoli": {
+    "revenue": 117000000,
+    "wageBudget": 1395000,
+  },
+}
+`;
+
+exports[`formulas > weekly wages by OVR and age at a few clubs 1`] = `
+{
+  "Ajax Amsterdam": [
+    2088,
+    7505,
+    14227,
+    26971,
+    51130,
+    96929,
+  ],
+  "Arsenal": [
+    8564,
+    30776,
+    58344,
+    110605,
+    209677,
+    397493,
+  ],
+  "Bayern Munich": [
+    6228,
+    22383,
+    42432,
+    80440,
+    152493,
+    289086,
+  ],
+  "Burnley": [
+    7266,
+    26113,
+    49504,
+    93846,
+    177908,
+    337267,
+  ],
+  "Real Madrid": [
+    7085,
+    25461,
+    48266,
+    91500,
+    173460,
+    328835,
+  ],
+  "SL Benfica": [
+    2253,
+    8097,
+    15350,
+    29100,
+    55166,
+    104581,
+  ],
+  "SSC Napoli": [
+    5572,
+    20026,
+    37964,
+    71970,
+    136436,
+    258647,
+  ],
+  "ageAt80": [
+    55302,
+    88484,
+    88484,
+    110605,
+    101756,
+    101756,
+  ],
+}
+`;
