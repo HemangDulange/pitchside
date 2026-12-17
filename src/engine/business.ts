@@ -108,7 +108,7 @@ export function chooseSponsor(state: GameState, kind: SponsorDeal['kind']): stri
   resolveAlert(state, `sponsor-${state.season}`);
   state.news.unshift({ season: state.season, round: state.currentRound, text: kind === 'safe'
     ? `${offer.name} become the shirt sponsor: ${eurShort(offer.perSeason)} for the season.`
-    : `${offer.name} become the shirt sponsor: ${eurShort(offer.perSeason)} for the season, plus ${eurShort(offer.bonus)} if you finish ${ordinalShort(offer.target)} or higher.` });
+    : `${offer.name} become the shirt sponsor: ${eurShort(offer.perSeason)} for the season, plus ${eurShort(offer.bonus)} if you ${targetText(offer.target)}.` });
   return null;
 }
 
@@ -191,6 +191,11 @@ function eurShort(x: number): string {
   const sign = x < 0 ? '-' : '';
   const a = Math.abs(x);
   return a >= 1e6 ? `${sign}€${(a / 1e6).toFixed(1)}m` : `${sign}€${Math.round(a / 1000)}k`;
+}
+
+/** "win the league" for a target of 1st, "finish 4th or higher" otherwise. */
+export function targetText(n: number): string {
+  return n <= 1 ? 'win the league' : `finish ${ordinalShort(n)} or higher`;
 }
 
 function ordinalShort(n: number): string {

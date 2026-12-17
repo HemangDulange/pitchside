@@ -606,7 +606,7 @@ console.log(`${ok(Math.abs(fourth - TARGET.fourth) <= 4)}4th place points       
 console.log(`${ok(Math.abs(sev - TARGET.seventeenth) <= 4)}17th place points      ${f1(sev).padStart(6)}   ${String(TARGET.seventeenth).padStart(6)}     ${realTable[16].pts}`);
 console.log(`${ok(last >= TARGET.last[0] && last <= TARGET.last[1])}Last place points      ${f1(last).padStart(6)}   ${'20-30'.padStart(6)}     ${realTable[19].pts}`);
 const gb = mean(bootGoals);
-console.log(`${ok(gb >= TARGET.goldenBoot[0] && gb <= TARGET.goldenBoot[1])}Golden Boot (goals)    ${f1(gb).padStart(6)}   ${'22-30'.padStart(6)}     ${leagueTargets[MAIN]?.topScorer !== undefined ? `${leagueTargets[MAIN]!.topScorer!.toFixed(1)} (real average 2021/22-2025/26)` : ''}`);
+console.log(`${ok(gb >= TARGET.goldenBoot[0] && gb <= TARGET.goldenBoot[1])}Golden Boot (goals)    ${f1(gb).padStart(6)}   ${'22-30'.padStart(6)}     ${leagueTargets.GB1?.topScorer !== undefined ? `${leagueTargets.GB1.topScorer.toFixed(1)} (Premier League real average 2021/22-2025/26)` : ''}`);
 console.log(`${ok(rho >= TARGET.spearman)}Spearman sim vs real   ${rho.toFixed(3).padStart(6)}   ${'>=0.70'.padStart(6)}   (avg finishing position vs real 2025/26 table)`);
 console.log(`${ok(rhoRep >= TARGET.spearman)}Spearman rep vs real   ${rhoRep.toFixed(3).padStart(6)}   ${'>=0.70'.padStart(6)}   (reputation + real form (FORM) vs real table: the strength ceiling)`);
 console.log(`   Spearman ratings only  ${rhoRatings.toFixed(3).padStart(6)}            (reputation alone, no real form)`);

@@ -2,7 +2,7 @@
 // projection, the wage bill, and every finished season.
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { chooseSponsor, stadiumInfo, startStadiumWork } from '../engine/business';
+import { chooseSponsor, stadiumInfo, startStadiumWork, targetText } from '../engine/business';
 import { Layout } from '../components/Layout';
 import { FINANCE } from '../engine/config';
 import { userWageBudget, wageBill } from '../engine/contracts';
@@ -81,7 +81,7 @@ export function Finances() {
             <section className="panel">
               <h3>Wages</h3>
               <div className="wage-bar"><div className={`wage-fill ${bill > budget ? 'over' : ''}`} style={{ width: `${Math.min(100, (bill / Math.max(1, budget)) * 100)}%` }} /></div>
-              <div className="small">{weekly(bill)} of {weekly(budget)} a week{l.tv + l.matchday + l.commercial > 0 ? ` · wages are ${Math.round((l.wages / (l.tv + l.matchday + l.commercial + (l.sponsor ?? 0))) * 100)}% of income (without prize money) so far` : ''}</div>
+              <div className="small">{weekly(bill)} of {weekly(budget)} a week{l.wages > 0 ? ` · wages are ${Math.round((l.wages / (l.tv + l.matchday + l.commercial + (l.sponsor ?? 0))) * 100)}% of income (without prize money) so far` : ''}</div>
               <p className="muted tiny">Move money between wages and the transfer budget on the Transfers page.</p>
             </section>
           </div>
@@ -139,7 +139,7 @@ function SponsorPanel({ game }: { game: GameState }) {
       {deal ? (
         <p className="small">
           <b>{deal.name}</b>: {eur(deal.perSeason)} for {seasonLabel(deal.season)}, paid weekly
-          {deal.kind === 'bonus' ? <>, plus {eur(deal.bonus)} if you finish {ordinalOf(deal.target)} or higher{deal.paidBonus === true ? ' (paid)' : deal.paidBonus === false ? ' (missed)' : ''}</> : ''}.
+          {deal.kind === 'bonus' ? <>, plus {eur(deal.bonus)} if you {targetText(deal.target)}{deal.paidBonus === true ? ' (paid)' : deal.paidBonus === false ? ' (missed)' : ''}</> : ''}.
         </p>
       ) : (
         <>
@@ -150,7 +150,7 @@ function SponsorPanel({ game }: { game: GameState }) {
                 <tr key={o.kind}>
                   <td className="left"><b>{o.name}</b><div className="muted tiny">{o.kind === 'safe'
                     ? `A flat ${eur(o.perSeason)} for the season`
-                    : `${eur(o.perSeason)}, plus ${eur(o.bonus)} if you finish ${ordinalOf(game.expectedPos)} or higher (the board's target)`}</div></td>
+                    : `${eur(o.perSeason)}, plus ${eur(o.bonus)} if you ${targetText(game.expectedPos)} (the board's target)`}</div></td>
                   <td><button className="btn tiny-btn" onClick={() => sign(o.kind)}>Sign</button></td>
                 </tr>
               ))}
@@ -209,10 +209,4 @@ function StadiumPanel({ game }: { game: GameState }) {
       {msg && <p className="small">{msg}</p>}
     </section>
   );
-}
-
-function ordinalOf(n: number): string {
-  const s = ['th', 'st', 'nd', 'rd'];
-  const v = n % 100;
-  return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
